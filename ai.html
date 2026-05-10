@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>Dio AI · Full Input</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: -apple-system, 'Inter', 'Segoe UI', 'Helvetica Neue', sans-serif;
+            background: #000000;
+            color: #eef2ff;
+        }
+
+        .app {
+            display: flex;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 260px;
+            background: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s;
+            z-index: 30;
+            flex-shrink: 0;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 700px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                height: 100%;
+                transform: translateX(-100%);
+                width: 280px;
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+        }
+
+        .sidebar-header {
+            padding: 20px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .new-chat-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            font-weight: 500;
+            color: white;
+            width: 100%;
+        }
+        .new-chat-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+        }
+        .chat-item {
+            padding: 10px 12px;
+            border-radius: 12px;
+            margin-bottom: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            color: #aaa;
+        }
+        .chat-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+        }
+        .chat-item.active {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .clear-all-btn {
+            background: rgba(255, 71, 87, 0.15);
+            padding: 10px;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            color: #ff8888;
+        }
+        .clear-all-btn:hover {
+            background: rgba(255, 71, 87, 0.3);
+        }
+
+        /* MAIN CHAT - FIX INPUT NOT HIDDEN */
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #000000;
+            height: 100%;
+            min-height: 0;
+            position: relative;
+        }
+
+        .chat-header {
+            padding: 14px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(20px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .mobile-menu {
+            font-size: 22px;
+            cursor: pointer;
+            color: #fff;
+            z-index: 2;
+        }
+        .chat-header h2 {
+            font-size: 16px;
+            font-weight: 500;
+            color: #ccc;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+        }
+        .header-placeholder {
+            width: 24px;
+            z-index: 2;
+        }
+
+        /* MESSAGES AREA - SCROLLABLE */
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 0;
+        }
+
+        /* INPUT CONTAINER - TIDAK TENGGELAM */
+        .input-container {
+            flex-shrink: 0;
+            padding: 12px 16px 20px;
+            background: #000000;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .input-wrapper {
+            display: flex;
+            gap: 12px;
+            background: rgba(30, 30, 38, 0.9);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 10px 18px;
+            border: 0.5px solid rgba(255, 255, 255, 0.1);
+        }
+        .input-wrapper:focus-within {
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        #userInput {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 12px 0;
+            font-size: 15px;
+            outline: none;
+            color: #fff;
+            min-width: 0;
+        }
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #888;
+            padding: 0 4px;
+        }
+        .icon-btn:hover {
+            color: #ccc;
+        }
+        #sendBtn {
+            background: rgba(100, 100, 120, 0.8);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        #sendBtn:hover {
+            background: rgba(120, 120, 140, 0.9);
+        }
+        .upload-preview {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(30, 30, 38, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 6px 12px;
+            border-radius: 20px;
+            width: fit-content;
+            font-size: 12px;
+        }
+
+        /* BUBBLE CHAT */
+        .message {
+            display: flex;
+            width: 100%;
+            animation: fadeIn 0.2s ease;
+        }
+        .message.user {
+            justify-content: flex-end;
+        }
+        .message.bot {
+            justify-content: flex-start;
+        }
+        .bubble {
+            max-width: 78%;
+            padding: 10px 18px;
+            font-size: 14px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+        .message.user .bubble {
+            background: rgba(60, 60, 70, 0.75);
+            backdrop-filter: blur(12px);
+            color: #ffffff;
+            border-radius: 20px;
+            border-bottom-right-radius: 4px;
+            margin-right: 4px;
+            border: 0.5px solid rgba(255, 255, 255, 0.15);
+        }
+        .message.bot .bubble {
+            background: rgba(20, 20, 28, 0.85);
+            backdrop-filter: blur(12px);
+            color: #eef2ff;
+            border-radius: 20px;
+            border-bottom-left-radius: 4px;
+            margin-left: 4px;
+            border: 0.5px solid rgba(255, 255, 255, 0.08);
+        }
+        .bubble pre {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 14px;
+            overflow-x: auto;
+            margin: 8px 0;
+            font-size: 12px;
+        }
+
+        /* TYPING */
+        .typing {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            padding: 6px 2px;
+        }
+        .typing span {
+            width: 8px;
+            height: 8px;
+            background: #aaa;
+            border-radius: 50%;
+            display: inline-block;
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing span:nth-child(1) { animation-delay: -0.32s; }
+        .typing span:nth-child(2) { animation-delay: -0.16s; }
+        .typing span:nth-child(3) { animation-delay: 0s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.5); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 20;
+        }
+        .overlay.show {
+            display: block;
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a2a2a;
+            border-radius: 5px;
+        }
+
+        @media (max-width: 700px) {
+            .bubble {
+                max-width: 85%;
+            }
+            .input-container {
+                padding: 10px 12px 16px;
+            }
+            .input-wrapper {
+                padding: 6px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="overlay" id="overlay"></div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="new-chat-btn" id="newChatBtn">
+                <i class="fas fa-plus"></i> New chat
+            </div>
+        </div>
+        <div class="chat-list" id="chatList"></div>
+        <div class="sidebar-footer">
+            <div class="clear-all-btn" id="clearAllChatsBtn"><i class="fas fa-trash-alt"></i> Clear all chats</div>
+        </div>
+    </div>
+
+    <div class="main-chat">
+        <div class="chat-header">
+            <i class="fas fa-bars mobile-menu" id="menuToggle"></i>
+            <h2 id="chatTitle">Dio · Official</h2>
+            <div class="header-placeholder"></div>
+        </div>
+        <div class="messages-area" id="messagesArea"></div>
+        <div class="input-container">
+            <div class="input-wrapper">
+                <input type="text" id="userInput" placeholder="Ketik pesan..." autocomplete="off">
+                <div class="input-actions">
+                    <label class="icon-btn" style="cursor:pointer;">
+                        <i class="fas fa-paperclip"></i>
+                        <input type="file" id="imageUpload" accept="image/jpeg,image/png" style="display:none;">
+                    </label>
+                    <button id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+            <div id="previewContainer"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const GROQ_API_KEY = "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";
+
+    let chats = [];
+    let activeChatId = 0;
+    let nextId = 1;
+    let currentImageBase64 = null;
+    let currentImageMime = null;
+
+    const chatListDiv = document.getElementById('chatList');
+    const messagesArea = document.getElementById('messagesArea');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const newChatBtn = document.getElementById('newChatBtn');
+    const clearAllBtn = document.getElementById('clearAllChatsBtn');
+    const imageUpload = document.getElementById('imageUpload');
+    const previewContainer = document.getElementById('previewContainer');
+    const menuToggle = document.getElementById('menuToggle');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+
+    function closeSidebar() {
+        sidebar.classList.remove('open');
+        overlay.classList.remove('show');
+    }
+    function openSidebar() {
+        sidebar.classList.add('open');
+        overlay.classList.add('show');
+    }
+    menuToggle.addEventListener('click', () => {
+        if(sidebar.classList.contains('open')) closeSidebar();
+        else openSidebar();
+    });
+    overlay.addEventListener('click', closeSidebar);
+
+    function initChats() {
+        chats = [{
+            id: 0,
+            name: 'Chat 1',
+            messages: [{ role: 'bot', content: 'Dio di sini siap membantu.' }],
+            imageBase64: null,
+            imageMime: null
+        }];
+        activeChatId = 0;
+        renderChatList();
+        renderMessages();
+    }
+
+    function renderChatList() {
+        chatListDiv.innerHTML = '';
+        chats.forEach(chat => {
+            const div = document.createElement('div');
+            div.className = `chat-item ${chat.id === activeChatId ? 'active' : ''}`;
+            div.innerHTML = `<i class="fas fa-comment"></i> ${chat.name.substring(0, 22)}`;
+            div.addEventListener('click', () => {
+                switchChat(chat.id);
+                closeSidebar();
+            });
+            chatListDiv.appendChild(div);
+        });
+    }
+
+    function switchChat(chatId) {
+        activeChatId = chatId;
+        const chat = chats.find(c => c.id === chatId);
+        if(chat) {
+            currentImageBase64 = chat.imageBase64 || null;
+            currentImageMime = chat.imageMime || null;
+            updatePreviewUI();
+        }
+        renderChatList();
+        renderMessages();
+    }
+
+    function renderMessages() {
+        const chat = chats.find(c => c.id === activeChatId);
+        if(!chat) return;
+        messagesArea.innerHTML = '';
+        for(let msg of chat.messages) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${msg.role}`;
+            let formatted = msg.content;
+            formatted = formatted.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+            formatted = formatted.replace(/`([^`]+)`/g, '<code>$1</code>');
+            formatted = formatted.replace(/\n/g, '<br>');
+            msgDiv.innerHTML = `<div class="bubble">${formatted}</div>`;
+            messagesArea.appendChild(msgDiv);
+        }
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    function addMessageToActive(role, content) {
+        const chat = chats.find(c => c.id === activeChatId);
+        if(chat) {
+            chat.messages.push({ role, content });
+            renderMessages();
+        }
+    }
+
+    async function addTypingMessage(role, fullText) {
+        const chat = chats.find(c => c.id === activeChatId);
+        if(!chat) return;
+        
+        chat.messages.push({ role, content: '' });
+        renderMessages();
+        
+        const lastBubble = messagesArea.lastChild;
+        const bubbleDiv = lastBubble?.querySelector('.bubble');
+        
+        if(bubbleDiv) {
+            for(let i = 0; i <= fullText.length; i++) {
+                const partialText = fullText.substring(0, i);
+                let formatted = partialText;
+                formatted = formatted.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+                formatted = formatted.replace(/`([^`]+)`/g, '<code>$1</code>');
+                formatted = formatted.replace(/\n/g, '<br>');
+                bubbleDiv.innerHTML = formatted;
+                messagesArea.scrollTop = messagesArea.scrollHeight;
+                await new Promise(r => setTimeout(r, Math.random() * 12 + 6));
+            }
+        }
+        chat.messages[chat.messages.length - 1].content = fullText;
+    }
+
+    function createNewChat() {
+        const newId = nextId++;
+        chats.push({
+            id: newId,
+            name: `Chat ${newId + 1}`,
+            messages: [{ role: 'bot', content: 'Halo. Tanya aja.' }],
+            imageBase64: null,
+            imageMime: null
+        });
+        switchChat(newId);
+        closeSidebar();
+    }
+
+    function clearAllChats() {
+        chats = [{
+            id: 0,
+            name: 'Chat 1',
+            messages: [{ role: 'bot', content: 'Chat dibersihkan. Mulai lagi.' }],
+            imageBase64: null,
+            imageMime: null
+        }];
+        activeChatId = 0;
+        currentImageBase64 = null;
+        currentImageMime = null;
+        updatePreviewUI();
+        renderChatList();
+        renderMessages();
+        closeSidebar();
+    }
+
+    function updatePreviewUI() {
+        previewContainer.innerHTML = '';
+        if(currentImageBase64) {
+            const div = document.createElement('div');
+            div.className = 'upload-preview';
+            div.innerHTML = `<img src="data:${currentImageMime};base64,${currentImageBase64}" style="width:30px; height:30px; border-radius:8px; object-fit:cover;"> <span>Gambar siap</span> <i class="fas fa-times-circle" id="removeImgBtn" style="cursor:pointer;"></i>`;
+            previewContainer.appendChild(div);
+            document.getElementById('removeImgBtn')?.addEventListener('click', () => {
+                currentImageBase64 = null;
+                currentImageMime = null;
+                const chat = chats.find(c => c.id === activeChatId);
+                if(chat) { chat.imageBase64 = null; chat.imageMime = null; }
+                updatePreviewUI();
+            });
+        }
+    }
+
+    imageUpload.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const base64 = ev.target.result.split(',')[1];
+            currentImageBase64 = base64;
+            currentImageMime = file.type;
+            const chat = chats.find(c => c.id === activeChatId);
+            if(chat) { chat.imageBase64 = base64; chat.imageMime = file.type; }
+            updatePreviewUI();
+            addTypingMessage('bot', `Gambar diterima. Mau tanya apa?`);
+        };
+        reader.readAsDataURL(file);
+    });
+
+    function isCasualQuestion(prompt) {
+        const lower = prompt.toLowerCase();
+        const casualWords = ['lu', 'lo', 'gila', 'hadeh', 'wkwk', 'lol', 'haha', 'hehe', 'canda', 'becanda', 'ngakak', 'asik', 'seru', 'gokil', 'keren', 'mantap', 'cuy', 'bro', 'bang', 'santai', 'iseng'];
+        const seriousWords = ['coding', 'program', 'kode', 'html', 'css', 'js', 'python', 'website', 'bug', 'error', 'debug', 'tugas', 'skripsi', 'kerja', 'bisnis', 'serius', 'penting', 'tolong', 'bantu'];
+        
+        let casualScore = 0;
+        let seriousScore = 0;
+        
+        for(let word of casualWords) {
+            if(lower.includes(word)) casualScore++;
+        }
+        for(let word of seriousWords) {
+            if(lower.includes(word)) seriousScore++;
+        }
+        
+        if(lower.includes('lu dio') || lower.includes('kamu dio') || lower.includes('dio siapa')) {
+            return true;
+        }
+        
+        return casualScore > seriousScore && casualScore > 0;
+    }
+
+    function checkSpecialQuestion(prompt) {
+        const lowerPrompt = prompt.toLowerCase().trim();
+        if (lowerPrompt === "lu dio?" || lowerPrompt === "lu dio" || 
+            lowerPrompt === "kamu dio?" || lowerPrompt === "kamu dio" || 
+            lowerPrompt === "lo dio?" || lowerPrompt === "dio siapa?") {
+            return "iya saya dio pacar waffa";
+        }
+        return null;
+    }
+
+    async function callGroq(prompt, hasImage, isCasual) {
+        const specialAnswer = checkSpecialQuestion(prompt);
+        if (specialAnswer) {
+            return specialAnswer + (isCasual ? " 😎" : "");
+        }
+
+        const url = 'https://api.groq.com/openai/v1/chat/completions';
+        
+        let systemPrompt = `Kamu adalah DIO. Aturan WAJIB:
+1. Jawab SANGAT SINGKAT. Maksimal 1-2 kalimat pendek.
+2. JANGAN PAKAI KOMA. Pisahkan ide dengan titik.
+3. Langsung ke inti.
+4. Kata yang boleh dipakai: gue, lu, dah, ya, lah, nih.
+5. Kalau diminta coding, kasih kode langsung.`;
+
+        if(isCasual) {
+            systemPrompt += `\n6. Suasana santai. Boleh pakai 1 emoji di akhir.`;
+        } else {
+            systemPrompt += `\n6. Suasana SERIUS. DILARANG pakai emoji.`;
+        }
+
+        const messages = [{ role: 'system', content: systemPrompt }];
+        
+        const chat = chats.find(c => c.id === activeChatId);
+        if(chat) {
+            const lastMsgs = chat.messages.slice(-4);
+            for(let m of lastMsgs) {
+                messages.push({
+                    role: m.role === 'user' ? 'user' : 'assistant',
+                    content: m.content.substring(0, 500)
+                });
+            }
+        }
+        
+        let finalPrompt = prompt;
+        if(hasImage && currentImageBase64) {
+            finalPrompt = `[Gambar] ${prompt}`;
+        }
+        
+        messages.push({ role: 'user', content: finalPrompt });
+        
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${GROQ_API_KEY}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                model: 'llama-3.3-70b-versatile',
+                messages: messages,
+                temperature: 0.5,
+                max_tokens: 1024
+            })
+        });
+        
+        const data = await response.json();
+        if(data.error) throw new Error(data.error.message);
+        return data.choices[0].message.content;
+    }
+
+    function showTypingIndicator() {
+        const typingDiv = document.createElement('div');
+        typingDiv.id = 'typingIndicator';
+        typingDiv.className = 'message bot';
+        typingDiv.innerHTML = `<div class="bubble typing"><span></span><span></span><span></span></div>`;
+        messagesArea.appendChild(typingDiv);
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    function hideTypingIndicator() {
+        const el = document.getElementById('typingIndicator');
+        if(el) el.remove();
+    }
+
+    async function sendMsg() {
+        const text = userInput.value.trim();
+        if(!text) return;
+        
+        addMessageToActive('user', text);
+        userInput.value = '';
+        
+        showTypingIndicator();
+        
+        try {
+            const casual = isCasualQuestion(text);
+            const reply = await callGroq(text, !!currentImageBase64, casual);
+            hideTypingIndicator();
+            await addTypingMessage('bot', reply);
+        } catch(err) {
+            hideTypingIndicator();
+            await addTypingMessage('bot', `Error: ${err.message}`);
+        }
+    }
+
+    sendBtn.addEventListener('click', sendMsg);
+    userInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') sendMsg(); });
+    newChatBtn.addEventListener('click', createNewChat);
+    clearAllBtn.addEventListener('click', clearAllChats);
+    
+    initChats();
+</script>
+</body>
+</html>
